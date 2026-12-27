@@ -627,12 +627,12 @@ function speakBrowser(item, q) {
   const silent = () => {
     if (current !== item || item.t0 != null) return;
     item.t0 = performance.now();
-    if (!voiceWarned) { voiceWarned = true; stateEl.textContent = "Pas de voix ici : ajoute une clé ElevenLabs dans Réglages > Voix"; }
+    if (!voiceWarned) { voiceWarned = true; stateEl.textContent = "Pas de voix sur cet appareil"; }
   };
   if (!synth || !window.SpeechSynthesisUtterance) { silent(); return; }
   const u = new SpeechSynthesisUtterance(text);
   const vf = voiceFor(lang); u.lang = vf.v ? vf.v.lang : vf.tag; if (vf.v) u.voice = vf.v;
-  u.rate = rate; u.pitch = window.MELIA_MALE ? 0.65 : 0.95;
+  u.rate = rate; u.pitch = window.MELIA_MALE ? 0.85 : 1.08;
   u.onstart = () => { if (current === item) item.t0 = item.start = performance.now(); };
   u.onboundary = e => {
     if (current !== item || item.t0 == null || (e.name && e.name !== "word")) return;
