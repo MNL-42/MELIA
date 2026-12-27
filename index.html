@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Melia</title>
 <meta name="claude:search" content="Melia est un assistant personnel avec discussions, mode vocal, tâches et réglages, en français, lingala ou swahili, sur fond sombre avec une orbe violette et bleue.">
-<meta name="theme-color" content="#07061a"><link rel="manifest" href="manifest.json"><link rel="icon" href="logo.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#07061a"><link rel="manifest" href="manifest.json"><link rel="icon" href="logo.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--s:#a5a6c9;--l:#ffffff17;--p:#ffffff0b;--g:linear-gradient(135deg,#8b5cf6,#4f7cff);box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -59,7 +59,12 @@ button:active,.c:active{transform:scale(.94)}@media(hover:hover){.grid button:ho
 #face.vis::after{bottom:165px;width:min(70vw,340px);height:34px;border:2px solid #7dd3fc99;box-shadow:0 0 30px #7c5cff,inset 0 0 18px #7c5cff}
 @keyframes br{50%{transform:translateX(-50%) scale(1.04);opacity:.6}}
 .top button{padding:3px 11px;font-size:12px}
-#holobtn{position:relative;flex:none;height:190px;overflow:hidden;border-radius:28px;text-align:left;padding:18px;border:1px solid #8b7cff88;background:radial-gradient(circle at 78% 45%,#5b34d6aa,#0c0a2a 65%);box-shadow:0 0 34px #6d28d977}#holobtn svg{position:absolute;right:0;bottom:0;height:100%;filter:drop-shadow(0 0 8px #38bdf8);animation:fl 4s ease-in-out infinite}#holobtn b{display:block;font-size:23px;max-width:55%;line-height:1.15}#holobtn span{position:absolute;left:18px;bottom:18px;padding:9px 18px;border-radius:99px;background:var(--g);font-weight:600}@keyframes fl{50%{transform:translateY(-5px)}}#holobtn .scan{animation:sc 2.6s linear infinite}@keyframes sc{from{transform:translateY(0)}to{transform:translateY(215px)}}
+#holobtn{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;padding:14px 0 18px;border:0;background:none;position:relative}
+#holobtn canvas{width:210px;height:210px;pointer-events:none}
+#holobtn b{font-weight:600;font-size:17px;display:flex;align-items:center;gap:10px;padding:11px 22px;border-radius:99px;border:1px solid #ffffff2b;background:#ffffff10;backdrop-filter:blur(10px);box-shadow:0 8px 30px #6d28d955}
+#holobtn i{display:inline-block;width:3px;height:14px;border-radius:3px;background:linear-gradient(#c084fc,#22c3ee);animation:eq 1s ease-in-out infinite}#holobtn i+i{animation-delay:.2s}#holobtn i+i+i{animation-delay:.4s}.wv{display:flex;gap:3px}@keyframes eq{50%{transform:scaleY(.35)}}
+.grid{gap:8px}.grid button{display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px}.grid button svg{margin:0;width:34px;height:34px;padding:7px}.grid button span{display:none}
+body[data-tab=home] #tools,#app>a,#see{display:none}
 </style></head><body><div id="app">
 <header><img src="data:," alt="" id="logo"><b>Melia</b><button class="ib" id="see" aria-label="Voir Melia"></button><button class="ib" id="new" aria-label="Nouvelle discussion"></button></header>
 <main id="view"></main>
@@ -69,8 +74,9 @@ button:active,.c:active{transform:scale(.94)}@media(hover:hover){.grid button:ho
 <canvas id="blob" role="img" aria-label="Melia en points lumineux"></canvas>
 <div class="top"><span id="clock"></span><button id="mode">Points</button><button id="sex"></button><span id="state" class="s"></span><button class="ib" id="close" aria-label="Fermer"></button></div>
 <div class="bot"><div id="caption" aria-live="polite"></div><div id="prot"></div><form id="ff"><button type="button" class="ib" id="cam" aria-label="Regarder avec la caméra"></button><button type="button" class="ib" id="fm" aria-label="Parler"></button><input id="msg" autocomplete="off" placeholder="Parle ou écris"><button class="ib go" id="fs" aria-label="Envoyer"></button></form></div>
-<select id="voice" hidden></select><input id="rate" type="range" min="0.5" max="1.5" step="0.05" value="0.92" hidden></div>
+<select id="voice" hidden></select><input id="rate" type="range" min="0.5" max="1.5" step="0.05" value="1.12" hidden></div>
 <script src="local.js"></script>
+<script src="voix.js"></script>
 <script>
 const API_URL='https://hfbvogwgxhxpguubavih.supabase.co/functions/v1/melia';
 const API_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZvZ3dneGh4cGd1dWJhdmloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzODEzOTgsImV4cCI6MjExMzk1NzM5OH0.yBUcH-0oU1u5jGZnoB_SY8aybDiB5b8VZ2ZRKtd6R-E'; // clé publique Supabase (anon)
@@ -84,7 +90,7 @@ const sample=window.claude?.use?claude.use('sample'):Promise.resolve(null);
 const el=(t,x='',c='')=>{const e=document.createElement(t);e.textContent=x;e.className=c;return e};
 const put=(...e)=>$('view').append(...e);
 const btn=(x,f,c='')=>{const b=el('button',x,c);b.type='button';b.onclick=f;return b};
-const speak=t=>{if(typeof face==='function'&&face()){(t.match(/[^.!?\n]+[.!?]*/g)||[t]).forEach(p=>window.MNL.enqueue(p));return}if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.92;u.pitch=set.male?.65:.95;speechSynthesis.speak(u)};
+const speak=t=>{if(typeof face==='function'&&face()){(t.match(/[^.!?\n]+[.!?]*/g)||[t]).forEach(p=>window.MNL.enqueue(p));return}if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.12;u.pitch=set.male?.85:1.08;speechSynthesis.speak(u)};
 const orb=el('canvas');orb.width=orb.height=440;
 Object.assign(I,{eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6',copy:'M9 9h11v11H9zM5 15H4V4h11v1',play:'M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 010 6',check:'M5 12l5 5 9-10',share:'M4 12v8h16v-8M12 15V3M8 7l4-4 4 4',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',retry:'M20 11a8 8 0 10-2 6M20 4v7h-7',globe:'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18',x:'M6 6l12 12M18 6L6 18'});
 let web=false;
@@ -112,14 +118,13 @@ function bubble(m){
   a.append(el('small',m.h||'','h'));d.append(a);put(r);
 }
 function render(){
-  const v=$('view');v.textContent='';v.classList.toggle('enter',v.dataset.tab!==tab);v.dataset.tab=tab;
+  const v=$('view');v.textContent='';v.classList.toggle('enter',v.dataset.tab!==tab);v.dataset.tab=tab;document.body.dataset.tab=tab;
   $('f').hidden=$('tools').hidden=tab==='tasks'||tab==='set';
   [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.id===tab));
   if(tab==='home'){
     const h=new Date().getHours();
-    put(orb,el('h1',`${h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir'}${set.name?', '+set.name:''}`),el('p','Que veux-tu faire ?','s ct'));
-    const ps=el('div');ps.id='personas';['Assistant','Professeur','Rédacteur','Développeur','Commerce'].forEach(k=>ps.append(btn(k,()=>setAgent(k),k===agent?'on':'')));put(ps);
-    const hb=btn('',openFace);hb.id='holobtn';hb.innerHTML=`<b>Parle-moi face à face</b><span>Ouvrir l’hologramme</span><svg viewBox="0 0 200 220" aria-hidden="true"><defs><clipPath id="hc"><path d="M100 14c38 0 62 28 60 70-1 34-14 58-32 72v18c30 8 56 18 64 44H8c8-26 34-36 64-44v-18C54 142 41 118 40 84 38 42 62 14 100 14z"/></clipPath><pattern id="hl" width="8" height="7" patternUnits="userSpaceOnUse"><path d="M0 1h8" stroke="#7dd3fc" stroke-width="1.3"/></pattern></defs><g clip-path="url(#hc)"><rect width="200" height="220" fill="url(#hl)" opacity=".75"/><rect class="scan" width="200" height="7" fill="#fff" opacity=".5"/></g><path d="M100 14c38 0 62 28 60 70-1 34-14 58-32 72v18c30 8 56 18 64 44H8c8-26 34-36 64-44v-18C54 142 41 118 40 84 38 42 62 14 100 14z" fill="none" stroke="#a78bfa" stroke-width="2"/><g stroke="#e0f2fe" stroke-width="3" fill="none" stroke-linecap="round"><path d="M66 82q11-8 22 0M112 82q11-8 22 0M82 128q18 9 36 0"/></g></svg>`;put(hb);
+    put(el('h1',`${h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir'}${set.name?', '+set.name:''}`),el('p','Que veux-tu faire ?','s ct'));
+    const hb=btn('',openFace);hb.id='holobtn';hb.setAttribute('aria-label','Activer l’hologramme');hb.innerHTML='<b><span class="wv"><i></i><i></i><i></i></span>Activer l’hologramme</b>';hb.prepend(orb);put(hb);
     const g=el('div','','grid');
     [['sun','Ma journée','Organiser mes tâches',()=>'Organise ma journée. Mes tâches : '+(tasks.filter(x=>!x.ok).map(x=>x.t).join(' ; ')||'aucune pour le moment')],['pen','Écrire','Message, lettre, CV','Aide-moi à écrire '],['book','Apprendre','Cours expliqués','Explique-moi simplement '],['bulb','Commerce','Idées et calculs','Aide mon petit commerce : ']].forEach(([i,n,s,p])=>{
       const b=btn('',()=>{if(p.call)ask(p());else{$('q').value=p;$('q').focus()}});b.innerHTML=ic(i);b.append(n,el('span',s));g.append(b)});
@@ -146,7 +151,7 @@ function render(){
     n.oninput=s.onchange=()=>{Object.assign(set,{name:n.value,lang:s.value});save('m_set',set)};a.append(n);b.append(s);
     let sure=false;
     put(el('h1','Réglages'),a,b,field('Ton niveau',lv,'level'),field('Ce que Melia doit retenir de toi',el('textarea'),'memo'),field('Tes objectifs',el('textarea'),'goals'),field('Protocoles (un par ligne : nom : consigne)',el('textarea'),'prot'),btn('Copier ma sauvegarde',e=>{navigator.clipboard?.writeText(JSON.stringify({set,tasks,convs:convs.filter(x=>!x.p)})).then(()=>e.target.textContent='Sauvegarde copiée').catch(()=>e.target.textContent='Copie impossible ici')},'row'),btn('Restaurer une sauvegarde',()=>imp.click(),'row'),sw('Mode privé : ne pas garder les discussions','priv'),sw('Mains libres en mode vocal','hands'),el('p','Tes discussions et tâches restent sur cet appareil. Tes messages sont envoyés à un service d’IA pour obtenir une réponse : évite les informations sensibles.','s'),
-      btn('Effacer mes données',e=>{if(!sure){sure=true;e.target.textContent='Touche encore pour confirmer';return}convs=[];tasks=[];cur=null;set={name:'',lang:'français'};save('m_set',set);save('m_convs',[]);save('m_tasks',[]);render()},'row'),el('p','Melia 1.0 · MNL INDUSTRIE','s ct'));
+      btn('Effacer mes données',e=>{if(!sure){sure=true;e.target.textContent='Touche encore pour confirmer';return}convs=[];tasks=[];cur=null;set={name:'',lang:'français'};save('m_set',set);save('m_convs',[]);save('m_tasks',[]);render()},'row'),Object.assign(el('a','Melia 1.0 · MNL INDUSTRIE · Confidentialité','s ct'),{href:'privacy.html'}));
   }
 }
 const keep=()=>save('m_convs',convs.filter(x=>!x.p).slice(0,30));
@@ -285,5 +290,6 @@ if(gl){
     gl.uniform1f(U.t,T);gl.uniform1f(U.k,now_.k);gl.uniform1f(U.e,now_.e);gl.uniform3fv(U.A,now_.A);gl.uniform3fv(U.B,now_.B);gl.drawArrays(4,0,3);requestAnimationFrame(draw)};requestAnimationFrame(draw);
 }
 render();
+addEventListener('click',()=>{if(!matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})},{once:true,capture:true});
 if(!window.claude&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
